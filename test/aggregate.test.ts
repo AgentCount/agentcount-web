@@ -3,6 +3,7 @@ import {
   aggregateFinding,
   canonicalRuns,
   latestRunPerChain,
+  sweptPeriod,
   totalAgents,
 } from "@/lib/api/aggregate";
 import type { Findings, Run } from "@/lib/api/schemas";
@@ -183,5 +184,31 @@ describe("aggregateFinding", () => {
     expect(() => aggregateFinding([findings("a", 1, 2)], "unheard_of")).toThrow(
       /unheard_of/,
     );
+  });
+});
+
+describe("sweptPeriod", () => {
+  const at = (chain: string, finished_at: string | null) =>
+    ({ chain, finished_at }) as unknown as Parameters<typeof sweptPeriod>[0][number];
+
+  it("names both ends when chains were counted on different days", () => {
+    expect(
+      sweptPeriod([
+        at("bsc", "2026-10-06T09:00:00Z"),
+        at("base", "2026-09-16T09:00:00Z"),
+        at("billions", "2027-01-01T11:11:38Z"),
+      ]),
+    ).toBe("2026-09-16 to 2027-01-01");
+  });
+
+  it("gives one date when every chain was counted that day", () => {
+    expect(
+      sweptPeriod([at("op", "2026-12-21T07:00:00Z"), at("celo", "2026-12-21T09:00:00Z")]),
+    ).toBe("2026-12-21");
+  });
+
+  it("is null when no run carries a date", () => {
+    expect(sweptPeriod([at("op", null)])).toBeNull();
+    expect(sweptPeriod([])).toBeNull();
   });
 });

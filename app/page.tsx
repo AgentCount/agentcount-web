@@ -9,11 +9,16 @@ import { Section } from "@/components/Section";
 import { StatusTag } from "@/components/StatusTag";
 import { TallyMark } from "@/components/TallyMark";
 import { TextLink } from "@/components/TextLink";
-import { aggregateFinding, canonicalRuns, totalAgents } from "@/lib/api/aggregate";
+import {
+  aggregateFinding,
+  canonicalRuns,
+  sweptPeriod,
+  totalAgents,
+} from "@/lib/api/aggregate";
 import { getFindings, latestSellerCensus, listRuns } from "@/lib/api/endpoints";
 import type { Findings } from "@/lib/api/schemas";
 import { BRAND } from "@/lib/brand";
-import { chainDisplayName } from "@/lib/chains";
+import { PAUSED_CHAINS, chainDisplayName } from "@/lib/chains";
 import { CHECKS } from "@/lib/checks";
 import { INSTRUMENTS } from "@/lib/instruments";
 import { getPublishedRuns } from "@/lib/published-runs";
@@ -79,22 +84,8 @@ export default async function Home({
   }
   const population = totalAgents(censusRuns);
 
-  /**
-   * The date of the most recent sweep in the census, as a bare date.
-   *
-   * `censusRuns` is ordered by population, not by time, so the newest is
-   * found rather than assumed. RFC 3339 timestamps sort lexicographically in
-   * chronological order, which is what makes the plain sort correct. The time
-   * is dropped and nothing is relativised — "3 days ago" would be this site
-   * computing a fact the run does not carry, and the run's own timestamp is
-   * printed in full on the provenance table below.
-   */
-  const latestSweep = censusRuns
-    .map((r) => r.finished_at)
-    .filter((t): t is string => typeof t === "string")
-    .sort()
-    .at(-1)
-    ?.slice(0, 10);
+  // A period, not the newest date: see `sweptPeriod`.
+  const swept = sweptPeriod(censusRuns);
 
   // The census digest: the four tiles, population-weighted across every
   // published chain. `aggregateFinding` is the only place in this app that
@@ -150,12 +141,12 @@ export default async function Home({
               copy now, not `BRAND.selfDescription`: the hero wants the same
               two facts — audit layer, agent economy — as a dot-joined pair
               rather than one run-on sentence, so the eyebrow still reads
-              cleanly once `latestSweep` appends its own `· updated …`
+              cleanly once `swept` appends its own `· counted …`
               clause beside them. `BRAND.selfDescription` is unchanged and
               still what the footer's meta description reads. */}
           <p className="label">
             independent audit layer · agent economy
-            {latestSweep && <> · updated {latestSweep}</>}
+            {swept && <> · counted {swept}</>}
           </p>
 
           {/* The H1 is what the product IS; what it refuses to be — a score —
@@ -323,6 +314,12 @@ export default async function Home({
               >
                 <dt className="font-mono text-[0.8125rem] text-muted">
                   {chainDisplayName(r.chain)}
+                  {r.finished_at && (
+                    <span className="ml-2 text-[0.6875rem] text-dead">
+                      {PAUSED_CHAINS.has(r.chain) && "paused, last "}
+                      {r.finished_at.slice(0, 10)}
+                    </span>
+                  )}
                 </dt>
                 <dd className="font-mono text-[0.8125rem] tabular-nums text-text">
                   {r.agent_count?.toLocaleString("en-US") ?? "—"}
@@ -350,7 +347,7 @@ export default async function Home({
               same left-fact/right-fact rhythm the chain rows above and the
               panel's own header already keep. */}
           <p className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line pt-3 font-mono text-[0.6875rem] text-dead">
-            {latestSweep && <span>latest sweep {latestSweep}</span>}
+            {swept && <span>counted {swept}</span>}
             <TextLink href="#provenance" tone="inherit">
               provenance ↓
             </TextLink>
@@ -414,7 +411,7 @@ export default async function Home({
                   <>
                     {population.toLocaleString("en-US")} agents ·{" "}
                     {censusRuns.length} chains
-                    {latestSweep && <> · swept {latestSweep}</>}
+                    {swept && <> · swept {swept}</>}
                   </>
                 ) : instrument.index === 2 && sellerCensus !== null ? (
                   <>
