@@ -100,3 +100,12 @@ const WORDS = [
 export function spellCount(n: number): string {
   return WORDS[n] ?? n.toLocaleString("en-US");
 }
+
+/**
+ * Chains whose weekly count is switched off, by slug. Their last published
+ * count stays in the total, labelled with its date.
+ *
+ * Base: paused 2027-01-01. It outgrew the sweep, whose attempts in December
+ * 2026 stopped before reaching every agent.
+ */
+export const PAUSED_CHAINS: ReadonlySet<string> = new Set(["base"]);

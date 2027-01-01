@@ -185,3 +185,23 @@ export function aggregateFinding(perRun: Findings[], key: string): Finding {
     denominator_label: rescope(rows[0].denominator_label, rows.length),
   };
 }
+
+/**
+ * When the counts behind a total were made, as one date or "first to last".
+ *
+ * Chains are counted on different days and a chain can go months without a
+ * published count, so a total carries a period. Printing only the newest date
+ * would present a September count as if it were made in January.
+ *
+ * RFC 3339 timestamps sort lexicographically in chronological order.
+ */
+export function sweptPeriod(runs: Pick<Run, "finished_at">[]): string | null {
+  const days = runs
+    .map((r) => r.finished_at?.slice(0, 10))
+    .filter((d): d is string => typeof d === "string")
+    .sort();
+  const first = days.at(0);
+  const last = days.at(-1);
+  if (!first || !last) return null;
+  return first === last ? first : `${first} to ${last}`;
+}
