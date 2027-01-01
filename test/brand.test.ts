@@ -32,6 +32,11 @@ describe("positioning survives copy edits", () => {
     expect(NEWCOMER_SENTENCE).toContain("open-source");
     expect(NEWCOMER_SENTENCE).toContain("All code and data are public");
   });
+
+  it("the newcomer sentence makes no claim about publication progress", () => {
+    // It is in every page's footer and nobody revisits it when figures land.
+    expect(NEWCOMER_SENTENCE).not.toMatch(/to come|coming|not yet|published/i);
+  });
 });
 
 describe("card strings respect Satori's physical limits", () => {
